@@ -65,19 +65,22 @@ class MobileViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    // Whitespace is never valid in a URL or token; strip it in case a keyboard ignores the
+    // field's keyboard options and still inserts spaces (or a paste brings some along).
     fun onBaseUrlChanged(value: String) {
-        _uiState.update { it.copy(baseUrl = value) }
+        _uiState.update { it.copy(baseUrl = value.filterNot(Char::isWhitespace)) }
     }
 
     fun onAccessTokenChanged(value: String) {
-        _uiState.update { it.copy(accessToken = value) }
+        _uiState.update { it.copy(accessToken = value.filterNot(Char::isWhitespace)) }
     }
 
     fun onEntitySearchChanged(value: String) {
         _uiState.update { it.copy(entitySearchQuery = value) }
     }
 
-    fun saveAndTestConnection() {
+    /** Saves credentials and watch config, tests the Home Assistant connection, and syncs to the watch. */
+    fun save() {
         val state = _uiState.value
         configRepo.saveCredentials(state.baseUrl, state.accessToken)
         val creds = configRepo.getCredentials()
@@ -101,7 +104,6 @@ class MobileViewModel(application: Application) : AndroidViewModel(application) 
                         )
                     }
                     fetchEntitiesFromHa()
-                    syncEverythingToWatch()
                 },
                 onFailure = { err ->
                     _uiState.update {
@@ -112,6 +114,8 @@ class MobileViewModel(application: Application) : AndroidViewModel(application) 
                     }
                 },
             )
+            // Sync even if the test failed, so the watch always reflects what was just saved.
+            syncEverythingToWatch()
         }
     }
 

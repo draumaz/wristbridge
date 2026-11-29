@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -65,6 +66,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -235,6 +238,12 @@ private fun ConnectionTab(state: MobileUiState, viewModel: MobileViewModel) {
                 label = { Text("Home Assistant URL") },
                 placeholder = { Text("http://homeassistant.tailnet.ts.net:8123") },
                 singleLine = true,
+                // A URL keyboard turns off the auto-space after "." and autocorrect, and adds "/" and ".com".
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Uri,
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                ),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -245,6 +254,12 @@ private fun ConnectionTab(state: MobileUiState, viewModel: MobileViewModel) {
                 onValueChange = viewModel::onAccessTokenChanged,
                 label = { Text("Long-Lived Access Token") },
                 singleLine = true,
+                // Tokens contain "." too; a password keyboard also keeps them out of keyboard suggestions.
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                ),
                 visualTransformation = if (showToken) {
                     VisualTransformation.None
                 } else {
@@ -288,22 +303,14 @@ private fun ConnectionTab(state: MobileUiState, viewModel: MobileViewModel) {
         }
 
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
-                    onClick = { viewModel.saveAndTestConnection() },
-                    enabled = !state.isTestingConnection,
-                ) {
-                    if (state.isTestingConnection) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    } else {
-                        Text("Save & Test")
-                    }
-                }
-                OutlinedButton(
-                    onClick = { viewModel.syncEverythingToWatch() },
-                    enabled = !state.isSyncing,
-                ) {
-                    Text("Sync to Watch")
+            Button(
+                onClick = { viewModel.save() },
+                enabled = !state.isTestingConnection,
+            ) {
+                if (state.isTestingConnection) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                } else {
+                    Text("Save")
                 }
             }
         }
