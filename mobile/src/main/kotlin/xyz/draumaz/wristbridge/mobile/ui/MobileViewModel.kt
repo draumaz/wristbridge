@@ -29,7 +29,6 @@ data class MobileUiState(
     val connectionStatus: String? = null,
     val isTestingConnection: Boolean = false,
     val isLoadingEntities: Boolean = false,
-    val isSyncing: Boolean = false,
     val syncStatus: String? = null,
     val connectedWatches: List<ConnectedWatchInfo> = emptyList(),
     val allControllableEntities: List<HaEntityState> = emptyList(),
@@ -277,7 +276,7 @@ class MobileViewModel(application: Application) : AndroidViewModel(application) 
     fun syncEverythingToWatch() {
         val creds = configRepo.getCredentials()
         val cfg = configRepo.getWatchConfig()
-        _uiState.update { it.copy(isSyncing = true, syncStatus = null) }
+        _uiState.update { it.copy(syncStatus = null) }
 
         viewModelScope.launch {
             val watches = syncManager.getConnectedWatches()
@@ -307,7 +306,6 @@ class MobileViewModel(application: Application) : AndroidViewModel(application) 
             }
             _uiState.update {
                 it.copy(
-                    isSyncing = false,
                     connectedWatches = watches,
                     syncStatus = statusMsg,
                 )

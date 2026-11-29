@@ -106,15 +106,6 @@ private fun HaRelayApp(viewModel: MobileViewModel = viewModel()) {
         topBar = {
             TopAppBar(
                 title = { Text("WristBridge") },
-                actions = {
-                    IconButton(onClick = { viewModel.syncEverythingToWatch() }) {
-                        if (state.isSyncing) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                        } else {
-                            Icon(Icons.Default.Refresh, contentDescription = "Sync to Watch")
-                        }
-                    }
-                },
             )
         },
         bottomBar = {
@@ -266,19 +257,11 @@ private fun ConnectionTab(state: MobileUiState, viewModel: MobileViewModel) {
                     PasswordVisualTransformation()
                 },
                 trailingIcon = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = startQrScan) {
-                            Icon(
-                                Icons.Default.QrCodeScanner,
-                                contentDescription = "Scan Home Assistant token QR code",
-                            )
-                        }
-                        IconButton(onClick = { showToken = !showToken }) {
-                            Icon(
-                                if (showToken) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = "Toggle token visibility",
-                            )
-                        }
+                    IconButton(onClick = { showToken = !showToken }) {
+                        Icon(
+                            if (showToken) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            contentDescription = "Toggle token visibility",
+                        )
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
@@ -303,14 +286,16 @@ private fun ConnectionTab(state: MobileUiState, viewModel: MobileViewModel) {
         }
 
         item {
-            Button(
-                onClick = { viewModel.save() },
-                enabled = !state.isTestingConnection,
-            ) {
-                if (state.isTestingConnection) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                } else {
-                    Text("Save")
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Button(
+                    onClick = { viewModel.save() },
+                    enabled = !state.isTestingConnection,
+                ) {
+                    if (state.isTestingConnection) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    } else {
+                        Text("Save")
+                    }
                 }
             }
         }
