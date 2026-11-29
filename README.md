@@ -58,7 +58,12 @@ Data Layer API** (`MessageClient` + `DataClient`).
 ./gradlew :shared:test :mobile:testDebugUnitTest   # run unit tests
 ./gradlew :mobile:assembleDebug                    # build phone companion APK
 ./gradlew :wear:assembleDebug                      # build Wear OS APK
+./gradlew :mobile:assembleRelease :wear:assembleRelease  # R8-optimized release APKs
 ```
+
+Release builds are signed from a `keystore.properties` file in the repository root (gitignored),
+with `storeFile`, `storePassword`, `keyAlias` and `keyPassword` entries. Without it, release
+APKs are built unsigned.
 
 Both `:mobile` and `:wear` share the same `applicationId` (`xyz.draumaz.wristbridge`) and must be
 signed with the same key so the Wearable Data Layer can pair them.
