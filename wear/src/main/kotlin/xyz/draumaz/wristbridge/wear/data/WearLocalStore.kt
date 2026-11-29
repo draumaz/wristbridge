@@ -53,6 +53,17 @@ object WearLocalStore {
     fun wasRecentlyToggled(withinMs: Long = 1_500L): Boolean =
         (System.currentTimeMillis() - lastOptimisticToggleEpochMs) < withinMs
 
+    @Volatile
+    private var lastStateRefreshRequestEpochMs: Long = 0L
+
+    /** Returns true (and records the time) if no state refresh was requested within [minIntervalMs]. */
+    fun tryClaimStateRefresh(minIntervalMs: Long): Boolean = synchronized(this) {
+        val now = System.currentTimeMillis()
+        if (now - lastStateRefreshRequestEpochMs < minIntervalMs) return false
+        lastStateRefreshRequestEpochMs = now
+        true
+    }
+
     fun markOptimisticToggle() {
         lastOptimisticToggleEpochMs = System.currentTimeMillis()
     }

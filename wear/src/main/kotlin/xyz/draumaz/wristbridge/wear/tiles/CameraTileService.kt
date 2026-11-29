@@ -43,8 +43,27 @@ class CameraTileService : TileService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val relay by lazy { PhoneRelayClient(applicationContext) }
 
+    // Legacy hosts deliver tile-enter events here.
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onTileEnterEvent(requestParams: EventBuilders.TileEnterEvent) {
+        onTileEntered()
+    }
+
+    // Newer hosts batch interaction events and only deliver them here; the default
+    // implementation drops them, so onTileEnterEvent above is never called on those watches.
+    override fun onRecentInteractionEventsAsync(
+        events: List<EventBuilders.TileInteractionEvent>,
+    ): ListenableFuture<Void?> {
+        if (events.any { it.eventType == EventBuilders.TileInteractionEvent.ENTER }) {
+            onTileEntered()
+        }
+        return CallbackToFutureAdapter.getFuture { completer ->
+            completer.set(null)
+            "CameraTileService.onRecentInteractionEventsAsync"
+        }
+    }
+
+    private fun onTileEntered() {
         scope.launch {
             relay.hydrateFromDataClient()
             requestFreshFrameFromPhone()

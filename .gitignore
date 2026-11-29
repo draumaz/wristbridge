@@ -11,4 +11,5 @@
 *.jks
 *.keystore
 key.properties
+keystore.properties
 /*/release

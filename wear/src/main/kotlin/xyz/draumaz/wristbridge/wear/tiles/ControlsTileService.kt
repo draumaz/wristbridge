@@ -46,11 +46,41 @@ class ControlsTileService : TileService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val relay by lazy { PhoneRelayClient(applicationContext) }
 
+    // Legacy hosts deliver tile-enter events here.
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onTileEnterEvent(requestParams: EventBuilders.TileEnterEvent) {
+        refreshFromPhone(minIntervalMs = ENTER_REFRESH_MIN_INTERVAL_MS)
+    }
+
+    // Newer hosts batch interaction events and only deliver them here; the default
+    // implementation drops them, so onTileEnterEvent above is never called on those watches.
+    override fun onRecentInteractionEventsAsync(
+        events: List<EventBuilders.TileInteractionEvent>,
+    ): ListenableFuture<Void?> {
+        if (events.any { it.eventType == EventBuilders.TileInteractionEvent.ENTER }) {
+            refreshFromPhone(minIntervalMs = ENTER_REFRESH_MIN_INTERVAL_MS)
+        }
+        return CallbackToFutureAdapter.getFuture { completer ->
+            completer.set(null)
+            "ControlsTileService.onRecentInteractionEventsAsync"
+        }
+    }
+
+    /**
+     * Pulls the latest synced states and asks the phone to re-query Home Assistant, so changes
+     * made outside the watch (wall switch, HA app, automations) reach the tile. The phone's reply
+     * arrives via PhoneDataListenerService, which redraws the tile only if a state changed.
+     */
+    private fun refreshFromPhone(minIntervalMs: Long) {
+        val hydrateBefore = WearLocalStore.readStates(applicationContext).states
         scope.launch {
             relay.hydrateFromDataClient()
-            relay.requestRefreshStates()
+            if (WearLocalStore.readStates(applicationContext).states != hydrateBefore) {
+                runCatching { getUpdater(applicationContext).requestUpdate(ControlsTileService::class.java) }
+            }
+            if (WearLocalStore.tryClaimStateRefresh(minIntervalMs)) {
+                relay.requestRefreshStates()
+            }
         }
     }
 
@@ -96,10 +126,9 @@ class ControlsTileService : TileService() {
                     }
                 }
             } else {
-                // Hydrate asynchronously in background so tile rendering is never blocked
-                scope.launch {
-                    relay.hydrateFromDataClient()
-                }
+                // Refresh asynchronously so tile rendering is never blocked. Throttled, because the
+                // phone's reply can itself trigger a re-render.
+                refreshFromPhone(minIntervalMs = RENDER_REFRESH_MIN_INTERVAL_MS)
             }
 
             val config = WearLocalStore.readConfig(applicationContext)
@@ -461,6 +490,8 @@ class ControlsTileService : TileService() {
         private const val RESOURCES_VERSION = "controls_v4_scallops_varied"
         private const val PHONE_UNREACHABLE = "Phone unreachable"
         private const val CLICK_TOGGLE_PREFIX = "toggle:"
+        private const val ENTER_REFRESH_MIN_INTERVAL_MS = 2_000L
+        private const val RENDER_REFRESH_MIN_INTERVAL_MS = 20_000L
 
         private data class ScallopVariant(
             val filledId: String,

@@ -61,9 +61,10 @@ class PhoneDataListenerService : WearableListenerService() {
                                     a.entityId == b.entityId && a.state.equals(b.state, ignoreCase = true)
                                 }
                             WearLocalStore.saveStates(appCtx, snap)
-                            // Authoritative state from the phone: skip tile redraw ONLY if it
-                            // matches what we just optimistically animated < 900ms ago.
-                            if (!(statesUnchanged && WearLocalStore.wasRecentlyToggled(withinMs = 900L))) {
+                            // The tile always renders from the store, so an unchanged snapshot needs
+                            // no redraw. Skipping it also keeps the tile's render-time refresh from
+                            // looping (render -> refresh -> identical reply -> render ...).
+                            if (!statesUnchanged) {
                                 requestControlsTileUpdate()
                             }
                         }
